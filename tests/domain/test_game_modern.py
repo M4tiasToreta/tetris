@@ -152,3 +152,12 @@ def test_events_are_handed_out_once():
 def test_a_game_can_start_at_a_higher_speed_level():
     game = modern(Tetromino.O, start_level=10)
     assert game.score.level == 10
+
+
+def test_the_game_counts_locked_pieces_and_attack_sent():
+    game = modern(Tetromino.T, board=board_from(*TSD_SLOT))
+    game.receive_garbage(1)
+    spin_into_tsd_slot(game)
+    game.hard_drop()
+    assert game.pieces_locked == 2
+    assert game.attack_sent == 3

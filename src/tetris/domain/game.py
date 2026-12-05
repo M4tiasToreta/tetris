@@ -50,6 +50,8 @@ class Game:
         self._last_clear = LineClear(0)
         self._pending_garbage: list[int] = []
         self._events: list[PieceLocked] = []
+        self._pieces_locked = 0
+        self._attack_sent = 0
         self._held: Tetromino | None = None
         self._can_hold = True
         self._is_over = False
@@ -81,6 +83,15 @@ class Game:
     def last_clear(self) -> LineClear:
         """The latest lock that cleared lines or spun."""
         return self._last_clear
+
+    @property
+    def pieces_locked(self) -> int:
+        return self._pieces_locked
+
+    @property
+    def attack_sent(self) -> int:
+        """Garbage lines sent to opponents (after cancelling incoming garbage)."""
+        return self._attack_sent
 
     @property
     def ruleset(self) -> Ruleset:
@@ -258,6 +269,8 @@ class Game:
         if clear.label:
             self._last_clear = clear
         sent = self._cancel_incoming(attack)
+        self._pieces_locked += 1
+        self._attack_sent += sent
         self._events.append(PieceLocked(clear, attack, sent, points))
         if lines == 0 and not self._raise_garbage():
             self._is_over = True  # topped out by garbage
