@@ -48,7 +48,7 @@ def test_escape_goes_back_to_the_menu_and_then_quits(surface):
 def test_choosing_you_vs_ai_starts_two_boards_with_the_agent_playing(surface):
     app = make_app(surface, [ModelChoice("m", "modern", 10)])
     press(app, pg.K_RIGHT, pg.K_RIGHT, pg.K_RETURN)
-    assert [b.title for b in app.session.view().boards] == ["YOU", "AI"]
+    assert [b.title for b in app.session.view().boards] == ["YOU", "m"]
     app.tick(2000)
     assert app.session.view().boards[1].pieces >= 3
     app.draw()
@@ -65,3 +65,17 @@ def test_game_keys_reach_the_human_board(surface):
     app = make_app(surface)
     press(app, pg.K_RETURN, pg.K_SPACE)
     assert app.session.view().boards[0].pieces == 1
+
+
+def test_ai_vs_ai_loads_both_models_and_names_the_boards(surface):
+    app = make_app(surface, [ModelChoice("m", "modern", 10), ModelChoice("r", "modern", 5)])
+    press(app, pg.K_LEFT, pg.K_RETURN)
+    assert [b.title for b in app.session.view().boards] == ["m", "r"]
+    app.tick(2000)
+    assert all(b.pieces >= 3 for b in app.session.view().boards)
+
+
+def test_a_model_fighting_itself_gets_told_apart(surface):
+    app = make_app(surface, [ModelChoice("m", "modern", 10)])
+    press(app, pg.K_LEFT, pg.K_RETURN)
+    assert [b.title for b in app.session.view().boards] == ["m", "m (2)"]

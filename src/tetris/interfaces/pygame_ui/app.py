@@ -80,10 +80,11 @@ class GameApp:
             return
         try:
             autopilot = self._load_ai(choice.model) if choice.model else None
+            rival = self._load_ai(choice.rival) if choice.rival else None
         except (SystemExit, FileNotFoundError, ValueError) as error:
             self.menu.message = str(error)
             return
-        self.session = PlaySession(choice.settings, autopilot)
+        self.session = PlaySession(choice.settings, autopilot, rival=rival)
 
 
 def _trained_models(store) -> list[ModelChoice]:
@@ -98,20 +99,13 @@ def _trained_models(store) -> list[ModelChoice]:
 
 
 def main() -> None:
-    from tetris.agent.application.agent_player import AgentPlayer
-    from tetris.agent.application.autopilot import AgentAutopilot
-    from tetris.agent.domain.features import FEATURE_NAMES
-    from tetris.agent.domain.reward import RewardPolicy
     from tetris.agent.infrastructure.model_store import FileModelStore
+    from tetris.interfaces.model_loading import load_autopilot
 
     store = FileModelStore(MODELS_DIR)
 
     def load_ai(name: str) -> Autopilot:
-        network, metadata = store.load(name)
-        if metadata.get("feature_names") != list(FEATURE_NAMES):
-            raise ValueError(f"{name} was trained on different features; train a new model")
-        reward = RewardPolicy(**metadata["reward"]) if "reward" in metadata else RewardPolicy()
-        return AgentAutopilot(AgentPlayer(network, reward))
+        return load_autopilot(store, name)
 
     pg.init()
     layout = Layout()
