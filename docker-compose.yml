@@ -1,0 +1,9 @@
+services:
+  tests:
+    build:
+      context: .
+      target: dev
+    volumes:
+      - ./src:/app/src
+      - ./tests:/app/tests
+    command: ["uv", "run", "pytest", "-q"]
