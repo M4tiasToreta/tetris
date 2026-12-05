@@ -4,7 +4,7 @@ import pytest
 
 from tetris.agent.domain.features import FEATURE_NAMES
 from tetris.agent.infrastructure.model_store import FileModelStore
-from tetris.interfaces.cli.train import main
+from tetris.interfaces.cli.train import default_epsilon_decay, main
 
 TINY = ["--episodes", "2", "--max-pieces", "15", "--warmup", "10", "--batch-size", "8",
         "--hidden", "8", "--save-every", "1"]
@@ -55,3 +55,9 @@ def test_reward_weights_are_chosen_on_the_command_line_and_recorded(tmp_path):
         "--survival-reward", "0.5", "--line-reward", "0", "--top-out-penalty", "-9", *TINY)
     _, metadata = FileModelStore(tmp_path).load("tiny")
     assert metadata["reward"] == {"attack": 2.0, "line": 0.0, "survival": 0.5, "top_out": -9.0}
+
+
+def test_exploration_decays_within_a_few_hundred_episodes_by_default():
+    assert default_epsilon_decay(3000) == 300
+    assert default_epsilon_decay(90) == 30
+    assert default_epsilon_decay(1) == 1

@@ -34,7 +34,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="exploration at the start (default 1.0, or 0.05 when resuming)")
     parser.add_argument("--epsilon-end", type=float, default=0.01)
     parser.add_argument("--epsilon-decay", type=int, default=None,
-                        help="episodes to decay exploration over (default: half the episodes)")
+                        help="episodes to decay exploration over (default: 300, or a third of a shorter run)")
     parser.add_argument("--discount", type=float, default=0.95)
     defaults = RewardPolicy()
     parser.add_argument("--attack-reward", type=float, default=defaults.attack,
@@ -84,7 +84,7 @@ def main(argv: list[str] | None = None, out: TextIO = sys.stdout) -> int:
         if args.epsilon_start is not None
         else (0.05 if args.resume else 1.0),
         epsilon_end=args.epsilon_end,
-        epsilon_decay_episodes=args.epsilon_decay or max(1, args.episodes // 2),
+        epsilon_decay_episodes=args.epsilon_decay or default_epsilon_decay(args.episodes),
         batch_size=args.batch_size,
         warmup=args.warmup,
         garbage=GarbageSchedule(chance=args.garbage_chance),
@@ -112,6 +112,11 @@ def main(argv: list[str] | None = None, out: TextIO = sys.stdout) -> int:
     Trainer(config, network, on_episode=report).run()
     print(f"saved {args.models_dir}/{args.name}.pt", file=out)
     return 0
+
+
+def default_epsilon_decay(episodes: int) -> int:
+    """Explore briefly: random placements top out fast, so long exploration starves learning."""
+    return max(1, min(300, episodes // 3))
 
 
 def _evaluate(args: argparse.Namespace, store: FileModelStore, out: TextIO) -> int:

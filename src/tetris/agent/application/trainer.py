@@ -36,7 +36,7 @@ class TrainingConfig:
     discount: float = 0.95
     epsilon_start: float = 1.0
     epsilon_end: float = 0.01
-    epsilon_decay_episodes: int = 500
+    epsilon_decay_episodes: int = 300
     batch_size: int = 512
     replay_capacity: int = 100_000
     warmup: int = 2_000
