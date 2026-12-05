@@ -9,6 +9,7 @@ dependencies = ["pygame>=2.6.1", "numpy>=2.1", "torch>=2.6"]
 [project.scripts]
 tetris = "tetris.interfaces.pygame_ui.app:main"
 tetris-train = "tetris.interfaces.cli.train:main"
+tetris-duel = "tetris.interfaces.cli.duel:main"
 
 [dependency-groups]
 dev = ["pytest>=8.3"]

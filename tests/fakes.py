@@ -57,3 +57,19 @@ class ZeroValue:
 
     def sync_target(self) -> None:
         self.syncs += 1
+
+
+class HeuristicValue(ZeroValue):
+    """A hand-written value function: keep the stack low, flat and free of holes."""
+
+    def predict(self, features):
+        from tetris.agent.domain.features import FEATURE_NAMES
+
+        index = FEATURE_NAMES.index
+        return -(
+            5 * features[:, index("holes")]
+            + 2 * features[:, index("aggregate_height")]
+            + features[:, index("bumpiness")]
+        )
+
+    predict_target = predict
