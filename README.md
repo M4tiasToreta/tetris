@@ -13,10 +13,10 @@ The start menu chooses:
 
 | Option | Values |
 |---|---|
-| Mode | **Solo**, **Watch AI**, **You vs AI** (your attack becomes the AI's garbage, and the other way round) |
+| Mode | **Solo**, **Watch AI**, **You vs AI** (your attack becomes the AI's garbage, and the other way round), **AI vs AI** (two models fight) |
 | Rules | **Modern** (tetr.io-style: SRS wall kicks, 500 ms lock delay with 15 resets, T-spins, combos, back-to-back, attack) or **Classic** (no kicks, a resting piece locks on the next gravity step, line-count scoring) |
 | Start level | 1–20 |
-| AI model | any model in `models/` |
+| AI model, Rival model | any model in `models/` (the rival is the second AI in AI vs AI; a model may fight itself) |
 | AI speed | 0.5–20 pieces per second |
 
 **Speed follows points** under both rulesets: leaving level L costs 1000 × L points, and each
@@ -41,7 +41,11 @@ uv run tetris-train --name modern-v1 --episodes 2000 --epsilon-decay 300
 uv run tetris-train --name modern-v1 --evaluate 10            # greedy play, no learning
 uv run tetris-train --name modern-v1 --resume --episodes 1000 # keep training
 docker compose run --rm train --name modern-v1 --episodes 2000 # same, in Docker
+uv run tetris-duel modern-v1 my-ai --matches 20               # which model wins more?
 ```
+
+`tetris-duel` plays fair matches: both players get the same pieces, they place pieces in turns,
+the first mover swaps every match, and a match that reaches `--max-pieces` is a draw.
 
 How it learns, "the tetr.io way":
 
@@ -95,6 +99,7 @@ Dependencies point inward only, and `tests/test_layering.py` enforces it (no tor
 - [x] modern (tetr.io) rules: SRS kicks, lock delay, T-spins, combos, B2B, attack, garbage
 - [x] speed rising with points, starting level
 - [x] neural-network agent trained by reinforcement learning
-- [x] watch the AI, play against it (1v1 vs AI)
+- [x] watch the AI, play against it (1v1 vs AI), AI vs AI and duels between models
+- [ ] self-play training (agents learn against each other)
 - [ ] 1v1 between two humans, free for all
 - [ ] api (remote play)
