@@ -4,7 +4,7 @@ import numpy as np
 
 from tetris.agent.domain.afterstate import Outcome, board_grid, simulate
 from tetris.agent.domain.features import feature_matrix
-from tetris.agent.domain.placement import Move, Placement, find_placements
+from tetris.agent.domain.placement import Matrix, Move, Placement, find_placements
 from tetris.agent.domain.ports import ValueFunction
 from tetris.agent.domain.reward import RewardPolicy
 from tetris.domain.active_piece import ActivePiece
@@ -47,7 +47,9 @@ class AgentPlayer:
 
     def candidates(self, game: Game) -> tuple[list[Candidate], np.ndarray]:
         """Every placement of the active piece and, if allowed, of the hold swap."""
-        grid = board_grid(game.locked_cells(), game.board_height, game.board_width)
+        locked = game.locked_cells()
+        grid = board_grid(locked, game.board_height, game.board_width)
+        matrix = Matrix.from_cells(locked, game.board_height, game.board_width)
         starts = [(game.active, False)]
         if game.can_hold:
             swapped = game.held or game.next_pieces(1)[0]
@@ -57,7 +59,7 @@ class AgentPlayer:
         candidates = []
         for start, uses_hold in starts:
             for placement in find_placements(
-                start, game.fits, game.ruleset.wall_kicks, game.ruleset.spins
+                start, matrix, game.ruleset.wall_kicks, game.ruleset.spins
             ):
                 outcome = simulate(grid, placement, game.streak, game.pending_garbage)
                 reward = self._reward.reward(outcome.clear, outcome.attack, outcome.tops_out)
@@ -85,7 +87,12 @@ class AgentPlayer:
         """Press the keys: hold if planned, the moves, then a hard drop."""
         if decision.candidate.uses_hold:
             game.hold()
-        for move in decision.candidate.placement.moves:
+        AgentPlayer.press_moves(game, decision.candidate.placement.moves)
+        game.hard_drop()
+
+    @staticmethod
+    def press_moves(game: Game, moves: tuple[Move, ...]) -> None:
+        for move in moves:
             if move is Move.LEFT:
                 game.move_left()
             elif move is Move.RIGHT:
@@ -97,4 +104,3 @@ class AgentPlayer:
             else:
                 while game.ghost() != game.active:
                     game.soft_drop()
-        game.hard_drop()
