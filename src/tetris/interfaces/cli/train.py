@@ -12,6 +12,7 @@ from tetris.agent.application.trainer import (
     EpisodeStats, GarbageSchedule, Trainer, TrainingConfig,
 )
 from tetris.agent.domain.features import FEATURE_NAMES
+from tetris.agent.domain.reward import RewardPolicy
 from tetris.agent.infrastructure.model_store import FileModelStore
 from tetris.agent.infrastructure.torch_value_network import TorchValueNetwork
 from tetris.domain.ruleset import RULESETS
@@ -35,6 +36,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--epsilon-decay", type=int, default=None,
                         help="episodes to decay exploration over (default: half the episodes)")
     parser.add_argument("--discount", type=float, default=0.95)
+    defaults = RewardPolicy()
+    parser.add_argument("--attack-reward", type=float, default=defaults.attack,
+                        help="reward per garbage line sent")
+    parser.add_argument("--line-reward", type=float, default=defaults.line,
+                        help="reward per line cleared")
+    parser.add_argument("--survival-reward", type=float, default=defaults.survival,
+                        help="reward per piece placed without topping out")
+    parser.add_argument("--top-out-penalty", type=float, default=defaults.top_out,
+                        help="reward for topping out (negative)")
     parser.add_argument("--batch-size", type=int, default=512)
     parser.add_argument("--warmup", type=int, default=2000,
                         help="transitions to collect before learning starts")
@@ -78,6 +88,7 @@ def main(argv: list[str] | None = None, out: TextIO = sys.stdout) -> int:
         batch_size=args.batch_size,
         warmup=args.warmup,
         garbage=GarbageSchedule(chance=args.garbage_chance),
+        reward=_reward_policy(args),
         seed=args.seed + episodes_before,
     )
     recent: deque[EpisodeStats] = deque(maxlen=WINDOW)
@@ -121,9 +132,17 @@ def _evaluate(args: argparse.Namespace, store: FileModelStore, out: TextIO) -> i
     return 0
 
 
+def _reward_policy(args: argparse.Namespace) -> RewardPolicy:
+    return RewardPolicy(attack=args.attack_reward, line=args.line_reward,
+                        survival=args.survival_reward, top_out=args.top_out_penalty)
+
+
 def _metadata(args, episodes: int, recent) -> dict:
+    reward = _reward_policy(args)
     return {
         "ruleset": args.ruleset,
+        "reward": {"attack": reward.attack, "line": reward.line,
+                   "survival": reward.survival, "top_out": reward.top_out},
         "episodes": episodes,
         "feature_names": list(FEATURE_NAMES),
         "recent_attack_per_piece": float(np.mean([s.attack_per_piece for s in recent])),

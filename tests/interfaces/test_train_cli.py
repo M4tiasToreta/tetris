@@ -48,3 +48,10 @@ def test_classic_models_can_be_trained_too(tmp_path):
 def test_unknown_rulesets_are_rejected(tmp_path):
     with pytest.raises(SystemExit):
         main(["--name", "x", "--ruleset", "zen", "--models-dir", str(tmp_path)], out=io.StringIO())
+
+
+def test_reward_weights_are_chosen_on_the_command_line_and_recorded(tmp_path):
+    run("--name", "tiny", "--models-dir", str(tmp_path), "--attack-reward", "2",
+        "--survival-reward", "0.5", "--line-reward", "0", "--top-out-penalty", "-9", *TINY)
+    _, metadata = FileModelStore(tmp_path).load("tiny")
+    assert metadata["reward"] == {"attack": 2.0, "line": 0.0, "survival": 0.5, "top_out": -9.0}
