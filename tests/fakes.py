@@ -35,3 +35,25 @@ TSD_SLOT = (
     "###...####",
     "####.#####",
 )
+
+
+class ZeroValue:
+    """A value function that knows nothing: every afterstate is worth 0."""
+
+    def __init__(self) -> None:
+        self.fits: list[tuple] = []
+        self.syncs = 0
+
+    def predict(self, features):
+        import numpy as np
+
+        return np.zeros(len(features), dtype=np.float32)
+
+    predict_target = predict
+
+    def fit(self, features, targets) -> float:
+        self.fits.append((features, targets))
+        return 0.5
+
+    def sync_target(self) -> None:
+        self.syncs += 1
