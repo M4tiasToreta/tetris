@@ -1,6 +1,6 @@
 import pygame as pg
 
-from tetris.application.game_session import Command
+from tetris.application.play_session import Command
 from tetris.interfaces.pygame_ui.key_map import KEY_BINDINGS, REPEATING
 
 

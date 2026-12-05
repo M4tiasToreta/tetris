@@ -11,6 +11,7 @@ class Layout:
 
     window_width: int = 1500
     window_height: int = 900
+    center_x: int = 750
     cell_size: int = 30
     preview_cell_size: int = 20
     top: int = 100
@@ -23,7 +24,7 @@ class Layout:
 
     @property
     def board_left(self) -> int:
-        return self.window_width // 2 - self.columns * self.cell_size // 2
+        return self.center_x - self.columns * self.cell_size // 2
 
     @property
     def board_rect(self) -> Rect:
@@ -62,6 +63,19 @@ class Layout:
         first = y + self.header_height
         return [(x, first + i * slot_height, w, slot_height) for i in range(count)]
 
+    def garbage_meter_rect(self, pending_rows: int) -> Rect:
+        height = min(pending_rows, self.rows) * self.cell_size
+        bottom = self.top + self.rows * self.cell_size
+        return (self.board_left - 8, bottom - height, 8, height)
+
+    @property
+    def title_origin(self) -> tuple[int, int]:
+        return (self.board_left, self.top - 40)
+
+    @property
+    def clear_text_origin(self) -> tuple[int, int]:
+        return (self.board_left, self.top + self.rows * self.cell_size + 12)
+
     def preview_cell_rects(self, tetromino: Tetromino, slot: Rect) -> list[Rect]:
         cells = tetromino.cells(Rotation.SPAWN)
         size = self.preview_cell_size
@@ -76,3 +90,11 @@ class Layout:
             (left + (c.col - min_col) * size, top + (c.row - min_row) * size, size, size)
             for c in cells
         ]
+
+
+def layouts_for(boards: int) -> list[Layout]:
+    """One board in the middle, or two side by side."""
+    if boards == 1:
+        return [Layout()]
+    width = Layout().window_width
+    return [Layout(center_x=width * (2 * i + 1) // (2 * boards)) for i in range(boards)]

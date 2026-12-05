@@ -8,8 +8,13 @@ import pytest
 SRC = Path(__file__).parent.parent / "src" / "tetris"
 
 FORBIDDEN = {
-    "domain": ("tetris.application", "tetris.interfaces", "pygame"),
-    "application": ("tetris.interfaces", "pygame"),
+    "domain": ("tetris.application", "tetris.interfaces", "tetris.agent", "pygame", "torch",
+               "numpy"),
+    "application": ("tetris.interfaces", "tetris.agent", "pygame", "torch"),
+    "agent/domain": ("tetris.application", "tetris.interfaces", "tetris.agent.application",
+                     "tetris.agent.infrastructure", "pygame", "torch"),
+    "agent/application": ("tetris.interfaces", "tetris.agent.infrastructure", "pygame", "torch"),
+    "agent/infrastructure": ("tetris.interfaces", "pygame"),
 }
 
 

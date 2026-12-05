@@ -1,4 +1,6 @@
 services:
+  # `docker compose up` runs the headless test suite. The game itself needs a
+  # desktop window, so it runs on the host: `uv run tetris`.
   tests:
     build:
       context: .
@@ -7,3 +9,15 @@ services:
       - ./src:/app/src
       - ./tests:/app/tests
     command: ["uv", "run", "pytest", "-q"]
+
+  # Train an agent: `docker compose run --rm train --name modern-v1 --episodes 2000`
+  train:
+    profiles: ["train"]
+    build:
+      context: .
+      target: dev
+    volumes:
+      - ./src:/app/src
+      - ./models:/app/models
+    entrypoint: ["uv", "run", "tetris-train"]
+    command: ["--name", "modern-v1"]

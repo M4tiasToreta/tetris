@@ -1,6 +1,6 @@
 import pygame as pg
 
-from tetris.application.game_session import Command
+from tetris.application.play_session import Command
 
 KEY_BINDINGS: dict[int, Command] = {
     pg.K_LEFT: Command.MOVE_LEFT,

@@ -1,21 +1,10 @@
+from fakes import FixedSequence
+
 from tetris.domain.active_piece import ActivePiece
 from tetris.domain.board import Board
 from tetris.domain.game import Game
 from tetris.domain.position import Position
 from tetris.domain.tetromino import Rotation, Tetromino
-
-
-class FixedSequence:
-    """Deals the given tetrominoes in order, then O pieces forever."""
-
-    def __init__(self, *tetrominoes: Tetromino) -> None:
-        self._queue = list(tetrominoes)
-
-    def take(self) -> Tetromino:
-        return self._queue.pop(0) if self._queue else Tetromino.O
-
-    def preview(self, count: int) -> list[Tetromino]:
-        return (self._queue + [Tetromino.O] * count)[:count]
 
 
 def game_with(*tetrominoes: Tetromino, board: Board | None = None) -> Game:
