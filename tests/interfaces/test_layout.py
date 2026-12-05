@@ -1,10 +1,9 @@
 from tetris.domain.tetromino import Tetromino
-from tetris.interfaces.pygame_ui.layout import Layout
+from tetris.interfaces.pygame_ui.layout import Layout, layouts_for
 
 
 def test_the_board_is_centred_horizontally_below_the_top_offset():
-    layout = Layout()
-    assert layout.board_rect == (600, 100, 300, 600)
+    assert Layout().board_rect == (600, 100, 300, 600)
 
 
 def test_cells_are_thirty_pixel_squares_from_the_board_corner():
@@ -19,10 +18,21 @@ def test_hold_sits_left_of_the_board_and_the_queue_right_of_it():
     assert layout.queue_rect == (900, 100, 150, 391)
 
 
+def test_two_boards_share_the_window_side_by_side():
+    left, right = layouts_for(2)
+    assert left.board_rect[0] == 225 and right.board_rect[0] == 975
+    assert left.queue_rect[0] + left.queue_rect[2] < right.hold_rect[0]
+    assert layouts_for(1) == [Layout()]
+
+
+def test_the_garbage_meter_rises_from_the_bottom_left_of_the_board():
+    x, y, w, h = Layout().garbage_meter_rect(3)
+    assert (x + w, y + h, h) == (600, 700, 90)
+    assert Layout().garbage_meter_rect(50)[3] == 600  # capped at the board height
+
+
 def test_preview_pieces_are_centred_in_their_slot():
-    layout = Layout()
-    slot = (0, 0, 100, 60)
-    rects = layout.preview_cell_rects(Tetromino.O, slot)
+    rects = Layout().preview_cell_rects(Tetromino.O, (0, 0, 100, 60))
     xs = [x for x, _, _, _ in rects]
     ys = [y for _, y, _, _ in rects]
     assert (min(xs), max(xs) + 20) == (30, 70)

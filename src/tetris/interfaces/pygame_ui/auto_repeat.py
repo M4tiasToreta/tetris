@@ -1,4 +1,4 @@
-from tetris.application.game_session import Command
+from tetris.application.play_session import Command
 from tetris.interfaces.pygame_ui.key_map import REPEATING
 
 _DIRECTIONS = (Command.MOVE_LEFT, Command.MOVE_RIGHT)
