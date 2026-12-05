@@ -39,6 +39,8 @@ class Mode(Enum):
     """The AI plays alone."""
     VERSUS = "versus"
     """You against the AI; attack becomes the other's garbage."""
+    AI_VS_AI = "ai_vs_ai"
+    """Two AIs fight each other."""
 
 
 class Autopilot(Protocol):
@@ -53,6 +55,9 @@ class PlaySettings:
     ruleset: str = "modern"
     start_level: int = 1
     ai_pieces_per_second: float = 2.0
+    ai_name: str = "AI"
+    rival_name: str = "AI 2"
+    """The second AI's name, in AI vs AI."""
 
 
 Cell = tuple[int, int]
@@ -107,17 +112,28 @@ class PlaySession:
         settings: PlaySettings,
         autopilot: Autopilot | None = None,
         new_game: Callable[[], Game] | None = None,
+        rival: Autopilot | None = None,
     ) -> None:
         if settings.mode is not Mode.SOLO and autopilot is None:
             raise ValueError(f"{settings.mode.value} mode needs an AI to play")
+        if settings.mode is Mode.AI_VS_AI and rival is None:
+            raise ValueError("AI vs AI needs two AIs")
         self._settings = settings
         self._autopilot = autopilot
         ruleset = Ruleset.named(settings.ruleset)
         self._new_game = new_game or (
             lambda: Game(ruleset=ruleset, start_level=settings.start_level)
         )
-        self._human = {Mode.SOLO: 0, Mode.WATCH: None, Mode.VERSUS: 0}[settings.mode]
-        self._ai = {Mode.SOLO: None, Mode.WATCH: 0, Mode.VERSUS: 1}[settings.mode]
+        self._human = {Mode.SOLO: 0, Mode.WATCH: None, Mode.VERSUS: 0,
+                       Mode.AI_VS_AI: None}[settings.mode]
+        self._ai_seats: list[tuple[int, Autopilot]] = {
+            Mode.SOLO: [],
+            Mode.WATCH: [(0, autopilot)],
+            Mode.VERSUS: [(1, autopilot)],
+            Mode.AI_VS_AI: [(0, autopilot), (1, rival)],
+        }[settings.mode]
+        self._names = {seat: (settings.ai_name, settings.rival_name)[i]
+                       for i, (seat, _) in enumerate(self._ai_seats)}
         self._start()
 
     def handle(self, command: Command) -> None:
@@ -136,12 +152,12 @@ class PlaySession:
         else:
             self._games[0].advance(elapsed_ms)
             self._games[0].pull_events()
-        if self._ai is not None:
+        if self._ai_seats:
             self._ai_elapsed_ms += elapsed_ms
             interval = 1000 / self._settings.ai_pieces_per_second
             while self._ai_elapsed_ms >= interval and not self._is_over():
                 self._ai_elapsed_ms -= interval
-                self._act(self._ai, self._autopilot.play_piece)
+                self._play_ai_round()
 
     def view(self) -> SessionView:
         winner = self._match.winner if self._match else None
@@ -156,11 +172,21 @@ class PlaySession:
     # --- internals -------------------------------------------------------
 
     def _start(self) -> None:
-        players = 2 if self._settings.mode is Mode.VERSUS else 1
+        players = 2 if self._settings.mode in (Mode.VERSUS, Mode.AI_VS_AI) else 1
         self._games = [self._new_game() for _ in range(players)]
         self._match = Match(*self._games) if players == 2 else None
         self._paused = False
         self._ai_elapsed_ms = 0.0
+        self._ai_rounds = 0
+
+    def _play_ai_round(self) -> None:
+        """Every AI places one piece; who goes first alternates, so nobody always attacks first."""
+        seats = self._ai_seats if self._ai_rounds % 2 == 0 else self._ai_seats[::-1]
+        self._ai_rounds += 1
+        for seat, autopilot in seats:
+            if self._is_over():
+                return
+            self._act(seat, autopilot.play_piece)
 
     def _act(self, player: int, action: Callable[[Game], object]) -> None:
         if self._match:
@@ -173,7 +199,7 @@ class PlaySession:
         return self._match.is_over if self._match else self._games[0].is_over
 
     def _title(self, player: int) -> str:
-        return "AI" if player == self._ai else "YOU"
+        return self._names.get(player, "YOU")
 
     def _result(self) -> str | None:
         if not self._is_over():
@@ -183,7 +209,7 @@ class PlaySession:
         winner = self._match.winner
         if winner is None:
             return "DRAW"
-        return "AI WINS" if winner == self._ai else "YOU WIN"
+        return "YOU WIN" if winner == self._human else f"{self._title(winner)} WINS"
 
     def _board_view(self, game: Game, title: str, is_winner: bool) -> GameView:
         hidden = game.hidden_rows

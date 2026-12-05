@@ -170,3 +170,58 @@ def test_versus_ends_when_one_player_tops_out():
     view = session.view()
     assert view.result in ("YOU WIN", "AI WINS")
     assert sum(board.is_winner for board in view.boards) == 1
+
+
+class RecordingAutopilot(DroppingAutopilot):
+    def __init__(self, name: str, log: list[str]) -> None:
+        super().__init__()
+        self._name, self._log = name, log
+
+    def play_piece(self, game: Game) -> None:
+        self._log.append(self._name)
+        super().play_piece(game)
+
+
+def ai_vs_ai(log: list[str], pps: float = 1, **names) -> PlaySession:
+    settings = PlaySettings(Mode.AI_VS_AI, ai_pieces_per_second=pps, **names)
+    return PlaySession(settings, RecordingAutopilot("a", log), new_game=factory(),
+                       rival=RecordingAutopilot("b", log))
+
+
+def test_ai_vs_ai_needs_two_autopilots():
+    with pytest.raises(ValueError):
+        PlaySession(PlaySettings(Mode.AI_VS_AI), DroppingAutopilot())
+
+
+def test_in_ai_vs_ai_both_boards_are_played_and_take_turns_going_first():
+    log: list[str] = []
+    session = ai_vs_ai(log)
+    session.update(1000)
+    session.update(1000)
+    session.update(1000)
+    assert log == ["a", "b", "b", "a", "a", "b"]
+
+
+def test_in_ai_vs_ai_nobody_human_plays():
+    session = ai_vs_ai([])
+    session.handle(Command.HARD_DROP)
+    assert [board.pieces for board in session.view().boards] == [0, 0]
+
+
+def test_ai_seats_are_titled_with_their_model_names():
+    session = ai_vs_ai([], ai_name="modern-v1", rival_name="rookie")
+    assert [board.title for board in session.view().boards] == ["modern-v1", "rookie"]
+
+
+def test_ai_vs_ai_ends_with_the_winner_named():
+    session = ai_vs_ai([], pps=100, ai_name="modern-v1", rival_name="rookie")
+    for _ in range(100):
+        session.update(100)
+    view = session.view()
+    assert view.result in ("modern-v1 WINS", "rookie WINS", "DRAW")
+
+
+def test_versus_titles_the_ai_seat_with_its_name():
+    session = PlaySession(PlaySettings(Mode.VERSUS, ai_name="modern-v1"), DroppingAutopilot(),
+                          new_game=factory())
+    assert [board.title for board in session.view().boards] == ["YOU", "modern-v1"]
