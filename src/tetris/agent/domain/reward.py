@@ -9,9 +9,9 @@ class RewardPolicy:
 
     attack: float = 1.0
     """Per garbage line sent."""
-    line: float = 0.1
+    line: float = 0.2
     """Per line cleared; a nudge that helps early learning."""
-    survival: float = 0.02
+    survival: float = 0.2
     """Per piece placed without topping out."""
     top_out: float = -5.0
 
