@@ -66,3 +66,11 @@ def test_the_garbage_schedule_sends_between_its_bounds():
     rng = np.random.default_rng(0)
     assert {schedule.incoming(rng) for _ in range(50)} == {2, 3}
     assert GarbageSchedule(chance=0.0).incoming(rng) == 0
+
+
+def test_evaluation_plays_greedily_without_learning():
+    value = ZeroValue()
+    stats = Trainer(small_config(), value).evaluate(2)
+    assert len(stats) == 2
+    assert all(s.epsilon == 0.0 for s in stats)
+    assert value.fits == []

@@ -101,9 +101,13 @@ class Trainer:
             self._on_episode(result)
         return stats
 
-    def play_episode(self, episode: int) -> EpisodeStats:
+    def evaluate(self, episodes: int) -> list[EpisodeStats]:
+        """Play greedy episodes without exploring or learning."""
+        return [self.play_episode(episode, learn=False) for episode in range(episodes)]
+
+    def play_episode(self, episode: int, learn: bool = True) -> EpisodeStats:
         c = self._config
-        epsilon = self.epsilon_for(episode)
+        epsilon = self.epsilon_for(episode) if learn else 0.0
         game = Game(SevenBag(self._game_rng), ruleset=self._ruleset, garbage_rng=self._game_rng)
         previous: np.ndarray | None = None
         pieces = attack = 0
@@ -119,6 +123,8 @@ class Trainer:
             attack += sum(event.attack for event in events)
             clear = events[0].clear if events else decision.candidate.outcome.clear
             reward = c.reward.reward(clear, sum(e.attack for e in events), game.is_over)
+            if not learn:
+                continue
             if previous is not None:
                 self._buffer.add(previous, reward, decision.features, game.is_over)
             previous = decision.features
